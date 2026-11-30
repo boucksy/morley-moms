@@ -413,7 +413,7 @@ a.icon-link { background: var(--blue); color: var(--on-color); text-decoration: 
 @keyframes bootfloat { 0%, 100% { transform: translateY(0) rotate(-8deg); } 50% { transform: translateY(-18px) rotate(8deg); } }
 @media (prefers-reduced-motion: reduce) { .boot-logo, .boot-float, .ptr-zone.spin .ptr-spin { animation: none; } }
 /* Fall splash */
-.boot.fall { background: linear-gradient(180deg, #B5471A 0%, #8A2F10 60%, #5E1F0A 100%); }
+.boot.fall { background: linear-gradient(180deg, #5C8FD6 0%, #2F5FAE 55%, #1D3F7A 100%); }
 .boot.fall .boot-float { display: none; }
 .boot .leaf { position: absolute; top: -12%; opacity: .95; animation: leaffall 7s linear infinite; pointer-events: none; }
 @keyframes leaffall {

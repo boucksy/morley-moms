@@ -6,7 +6,7 @@
   'use strict';
 
   const cfg = window.MM_CONFIG || {};
-  const APP_VERSION = 125;
+  const APP_VERSION = 126;
   // Textareas grow with their content (capped; scrolls past that) so long notes stay easy to edit.
   const growTA = (t) => { if (!t || t.tagName !== 'TEXTAREA') return; t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, window.innerHeight * 0.5) + 'px'; };
   document.addEventListener('input', (e) => growTA(e.target));
