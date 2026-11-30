@@ -67,13 +67,20 @@ Deno.serve(async (req) => {
 
   // 1) Is this a signed-in Morley Mom?
   const auth = req.headers.get("Authorization") ?? "";
-  const publicKey = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? "";
-  const sb = createClient(Deno.env.get("SUPABASE_URL")!, publicKey, {
-    global: { headers: { Authorization: auth } },
-    auth: { persistSession: false },
-  });
-  const { data: isMember, error: memberErr } = await sb.rpc("is_member");
-  if (memberErr || isMember !== true) return json({ error: "Members only" }, 403);
+  // The public key can be missing from the function's environment on newer projects; the app also sends it as the apikey header.
+  const publicKey = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? req.headers.get("apikey") ?? "";
+  let isMember: unknown, memberErr: unknown;
+  try {
+    const sb = createClient(Deno.env.get("SUPABASE_URL")!, publicKey, {
+      global: { headers: { Authorization: auth } },
+      auth: { persistSession: false },
+    });
+    ({ data: isMember, error: memberErr } = await sb.rpc("is_member"));
+  } catch (e) {
+    console.error("member check crashed", String(e));
+    return json({ error: "Couldn't check sign-in", reason: "Sign-in check failed inside the AI function: " + String(e).slice(0, 120) }, 500);
+  }
+  if (memberErr || isMember !== true) { console.error("member check", JSON.stringify(memberErr)); return json({ error: "Members only", reason: "AI function didn't recognize you as a member" }, 403); }
 
   // 2) Get the photo or the text
   let form: FormData;
@@ -87,7 +94,7 @@ Deno.serve(async (req) => {
   if (hasText && (note as string).length > 6000) return json({ error: "That's too long" }, 413);
 
   const key = Deno.env.get("ANTHROPIC_API_KEY");
-  if (!key) return json({ error: "AI reading isn't set up yet (missing ANTHROPIC_API_KEY)" }, 500);
+  if (!key) return json({ error: "AI reading isn't set up yet", reason: "ANTHROPIC_API_KEY is missing in Supabase secrets" }, 500);
 
   // 3) Ask the model
   const today = new Date().toISOString().slice(0, 10);
