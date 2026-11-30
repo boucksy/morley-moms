@@ -6,7 +6,7 @@
   'use strict';
 
   const cfg = window.MM_CONFIG || {};
-  const APP_VERSION = 123;
+  const APP_VERSION = 124;
   // Textareas grow with their content (capped; scrolls past that) so long notes stay easy to edit.
   const growTA = (t) => { if (!t || t.tagName !== 'TEXTAREA') return; t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, window.innerHeight * 0.5) + 'px'; };
   document.addEventListener('input', (e) => growTA(e.target));
@@ -1100,10 +1100,10 @@
   }
   function plansView() {
     const todayIso = isoDate(startOfToday());
-    const f = state.planFilter || 'this';
+    const f = state.planFilter || 'all';
     const t0 = startOfToday(), m0 = t0.getFullYear() * 12 + t0.getMonth();
     const monthOf = (iso) => { const d = parseDate(iso); return d.getFullYear() * 12 + d.getMonth() - m0; };
-    const inFilter = (p) => !p.plan_date ? f === 'future' : (f === 'this' ? monthOf(p.plan_date) === 0 : f === 'next' ? monthOf(p.plan_date) === 1 : monthOf(p.plan_date) > 1);
+    const inFilter = (p) => f === 'all' ? true : !p.plan_date ? f === 'future' : (f === 'this' ? monthOf(p.plan_date) === 0 : f === 'next' ? monthOf(p.plan_date) === 1 : monthOf(p.plan_date) > 1);
     const pill = (id, label) => `<button class="filter ${f === id ? 'on' : ''}" data-action="plan-filter" data-f="${id}" aria-pressed="${f === id}">${label}</button>`;
     const hid = hiddenIds();
     const hiddenPlans = state.plans.filter((p) => (!p.plan_date || p.plan_date >= todayIso) && hid.has('plan-' + p.id));
@@ -1111,7 +1111,7 @@
     return `
       <div class="page-head"><div><h2>Plans</h2></div></div>
       ${subLead(`Things we’re thinking about doing together. Tap Interested to show you’d like to go, then tap We signed up once you’ve registered.`, 'sub-lead-6')}
-      <div class="filters" role="group" aria-label="Filter plans">${pill('this', 'This month')}${pill('next', 'Next month')}${pill('future', 'Future')}</div>
+      <div class="filters" role="group" aria-label="Filter plans">${pill('all', 'All')}${pill('this', 'This month')}${pill('next', 'Next month')}${pill('future', 'Future')}</div>
       ${list.length ? list.map(planCard).join('') : `<div class="card empty"><p class="big">No plans here</p><p>Tap + to add something we might do together.</p></div>`}
       ${hiddenPlans.length ? `<button class="btn btn-ghost btn-small mt-12" data-action="hidden-cards">Hidden plans (${hiddenPlans.length})</button>` : ''}`;
   }
