@@ -6,7 +6,7 @@
   'use strict';
 
   const cfg = window.MM_CONFIG || {};
-  const APP_VERSION = 124;
+  const APP_VERSION = 125;
   // Textareas grow with their content (capped; scrolls past that) so long notes stay easy to edit.
   const growTA = (t) => { if (!t || t.tagName !== 'TEXTAREA') return; t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, window.innerHeight * 0.5) + 'px'; };
   document.addEventListener('input', (e) => growTA(e.target));
@@ -1107,7 +1107,7 @@
     const pill = (id, label) => `<button class="filter ${f === id ? 'on' : ''}" data-action="plan-filter" data-f="${id}" aria-pressed="${f === id}">${label}</button>`;
     const hid = hiddenIds();
     const hiddenPlans = state.plans.filter((p) => (!p.plan_date || p.plan_date >= todayIso) && hid.has('plan-' + p.id));
-    const list = state.plans.filter((p) => (!p.plan_date || p.plan_date >= todayIso) && inFilter(p) && !hid.has('plan-' + p.id)).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+    const list = state.plans.filter((p) => (!p.plan_date || p.plan_date >= todayIso) && inFilter(p) && !hid.has('plan-' + p.id)).sort((a, b) => (a.plan_date ? a.plan_date + (a.plan_time || '') : '9999').localeCompare(b.plan_date ? b.plan_date + (b.plan_time || '') : '9999') || (b.created_at || '').localeCompare(a.created_at || ''));
     return `
       <div class="page-head"><div><h2>Plans</h2></div></div>
       ${subLead(`Things we’re thinking about doing together. Tap Interested to show you’d like to go, then tap We signed up once you’ve registered.`, 'sub-lead-6')}
