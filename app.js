@@ -6,7 +6,7 @@
   'use strict';
 
   const cfg = window.MM_CONFIG || {};
-  const APP_VERSION = 127;
+  const APP_VERSION = 129;
   // Textareas grow with their content (capped; scrolls past that) so long notes stay easy to edit.
   const growTA = (t) => { if (!t || t.tagName !== 'TEXTAREA') return; t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, window.innerHeight * 0.5) + 'px'; };
   document.addEventListener('input', (e) => growTA(e.target));
@@ -599,7 +599,7 @@
   const readSeen = () => { try { const v = JSON.parse(localStorage.getItem(SEEN_KEY)); return v && v.v === 1 ? { ev: {}, sp: {}, pl: {}, cl: {}, rc: {}, go: {}, pr: {}, ...v } : null; } catch { return null; } };
   const writeSeen = (v) => { try { localStorage.setItem(SEEN_KEY, JSON.stringify(v)); } catch {} };
   const evRec = (e) => [e.title, e.starts_at, e.canceled ? 1 : 0, e.location || '', sigHash(e.details || ''), sigHash([e.ends_at, e.all_day, e.category, e.repeat_days, e.repeat_until, e.classroom_id, e.link])];
-  const spRec = (x) => [x.test_date || '', x.title || '', sigHash([x.words, x.challenge_words, x.classroom_id])];
+  const spRec = (x) => [x.test_date || '', x.title || '', sigHash([x.words, x.challenge_words, x.content_words, x.classroom_id])];
   const plRec = (p) => [p.title, sigHash([p.details, p.link, p.plan_date, p.plan_time, p.cost])];
   const clRec = (c) => [c.name, sigHash([c.schedule, c.notes])];
   const rcRec = (r) => [r.title, sigHash([r.notes, r.link, r.category, r.photo_path])];
@@ -1545,7 +1545,7 @@
             </div>
             <button class="btn btn-ghost btn-small" data-action="edit-spell" data-id="${esc(s.id)}" aria-label="${esc('Edit ' + headline)}">${ICON.edit} Edit</button>
           </div>
-          ${(s.words && s.words.length) || (s.challenge_words && s.challenge_words.length) ? `<div class="words">${(s.words || []).map((w) => `<span class="word">${esc(w)}</span>`).join('')}${(s.challenge_words || []).map((w) => `<span class="word challenge-word">${esc(w)}</span>`).join('')}</div>` : ''}
+          ${(s.words && s.words.length) || (s.challenge_words && s.challenge_words.length) || (s.content_words && s.content_words.length) ? `<div class="words">${(s.words || []).map((w) => `<span class="word">${esc(w)}</span>`).join('')}${(s.challenge_words || []).map((w) => `<span class="word challenge-word">${esc(w)}</span>`).join('')}${(s.content_words || []).map((w) => `<span class="word content-word">${esc(w)}</span>`).join('')}</div>` : ''}
           ${s.notes ? `<p class="details">${linkify(s.notes)}</p>` : ''}
           ${s.photo_path ? `<div class="photo-loading" data-photo="${esc(s.photo_path)}">Loading photo…</div>` : ''}
         </article>`;
@@ -1582,6 +1582,7 @@
     let attached = photoFile;
     const words = (p.words || []).join(', ');
     const challenge = (p.challenge_words || []).join(', ');
+    const content = (p.content_words || []).join(', ');
     openSheet(`
       <h2>${editing ? 'Edit spelling list' : 'Spelling list'}</h2>
       ${filledNote(p)}
@@ -1592,6 +1593,7 @@
         <label class="field"><span>Unit / pattern <small>(optional)</small></span><input class="input" name="title" maxlength="120" value="${esc(p.title || '')}" placeholder="e.g. Unit 5 — long e"></label>
         <label class="field"><span>Words</span><textarea class="input" name="words" maxlength="2000" placeholder="Separated by commas or one per line">${esc(words)}</textarea></label>
         <label class="field"><span>Challenge words <small>(optional)</small></span><input class="input" name="challenge_words" maxlength="500" value="${esc(challenge)}" placeholder="e.g. neighbor, celebrate"></label>
+        <label class="field"><span>Content words <small>(optional)</small></span><input class="input" name="content_words" maxlength="500" value="${esc(content)}" placeholder="e.g. Greeks, Venus, Psyche"></label>
         <div class="field"><span>Photo of the sheet <small>(optional)</small></span>
           ${editing && editing.photo_path ? '<p class="hint hint-photo">A new photo replaces the current one.</p>' : ''}
           <div id="photoSlot">${attached ? `<div class="attached"><span aria-hidden="true">📷</span> Photo attached <button type="button" class="link-btn inline" data-action="drop-photo">Remove</button></div>` : '<input class="input" type="file" name="photo" accept="image/*" aria-label="Photo of the sheet">'}</div>
@@ -1617,6 +1619,7 @@
         classroom_id: fd.get('classroom_id') || null,
         words: w,
         challenge_words: list(fd.get('challenge_words')).slice(0, 20),
+        content_words: list(fd.get('content_words')).slice(0, 20),
         notes: fd.get('notes').trim() || null,
       };
       if (editing) await api.updateSpelling(editing.id, row, photo); else await api.addSpelling(row, photo);
@@ -2100,7 +2103,7 @@
   }
   function aiToFormBase(v) {
     if (v.kind === 'spelling' && v.words && v.words.length) {
-      return { type: 'spelling', title: v.title || undefined, test_date: v.test_date || null, words: v.words, challenge_words: v.challenge_words || [] };
+      return { type: 'spelling', title: v.title || undefined, test_date: v.test_date || null, words: v.words, challenge_words: v.challenge_words || [], content_words: v.content_words || [] };
     }
     const e = v.event || {};
     if (!e.title && !e.date) return null;

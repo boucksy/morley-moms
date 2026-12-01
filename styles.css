@@ -849,6 +849,10 @@ a.icon-link { background: var(--blue); color: var(--on-color); text-decoration: 
 .spell .words .word::before { content: counter(w); min-width: 1.4em; font-size: .75rem; font-weight: 800; opacity: .55; text-align: right; }
 .spell .words .challenge-word { background: var(--blue-soft); border-color: var(--blue-soft); color: var(--blue-ink); }
 .spell .words .challenge-word::before { content: "★"; counter-increment: none; opacity: .8; }
+.spell .words .content-word { background: #E4F4E8; border-color: #E4F4E8; color: #1D5F34; }
+.spell .words .content-word::before { content: "✎"; counter-increment: none; opacity: .8; margin-right: 2px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .spell .words .content-word { background: #1F3A29; border-color: #1F3A29; color: #A8E0B8; } }
+:root[data-theme="dark"] .spell .words .content-word { background: #1F3A29; border-color: #1F3A29; color: #A8E0B8; }
 
 .member .seen { display: block; font-size: var(--text-xs); color: var(--ink-3); margin-top: 2px; }
 .member .who .chip { display: inline-block; width: auto; }

@@ -30,6 +30,7 @@ Reply with ONLY a JSON object, no other text:
   "test_date": "YYYY-MM-DD" or null,
   "words": [string],
   "challenge_words": [string],
+  "content_words": [string],
   "event": {
     "title": string or null,
     "category": "pto" | "school" | "homework" | "noschool" | "volunteer" | "social" | "kids" | "rides" | null,
@@ -47,7 +48,7 @@ Reply with ONLY a JSON object, no other text:
 
 Rules:
 - Only include what is actually stated. Never guess or add dates, times, places or details.
-- Spelling list: use kind "spelling" and fill title (like "Unit 3 Lesson 10"), test_date, words (every spelling word once, in order, lower case) and challenge_words (only those under "Challenge Words"). Leave event fields null.
+- Spelling list: use kind "spelling" and fill title (like "Unit 3 Lesson 10"), test_date, words (every spelling word once, in order, lower case except proper nouns like Venus or Greeks, which keep their capital letter) challenge_words (only those under "Challenge Words") and content_words (only those under "Content Words", keeping capitals on proper nouns). Leave event fields null.
 - Anything else: use kind "event" and fill the event fields; leave words empty.
 - event.title: REQUIRED for events, never null. A short name (2 to 6 words), like "Turkey disguise due" or "PTO meeting". If the paper does not give the event a name, write a plain one from its main point using words from the text. Not a full sentence.
 - event.date: for homework or a project, use the DUE date (the day it must be turned in), never the day it was handed out. If both appear, use the due date.
@@ -136,7 +137,7 @@ Deno.serve(async (req) => {
   try { out = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)); }
   catch { return json({ error: "Couldn't read that photo. Try again." }, 502); }
 
-  const list = (a: unknown) => (Array.isArray(a) ? a.map((w) => String(w).trim().toLowerCase()).filter(Boolean) : []);
+  const list = (a: unknown) => (Array.isArray(a) ? a.map((w) => String(w).trim()).filter(Boolean) : []);
   const isoDay = (d: unknown) => (typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null);
   const hm = (t: unknown) => (typeof t === "string" && /^\d{2}:\d{2}$/.test(t) ? t : null);
   const str = (v: unknown) => (v ? String(v).trim() || null : null);
@@ -154,6 +155,7 @@ Deno.serve(async (req) => {
     test_date: isoDay(out.test_date),
     words: list(out.words),
     challenge_words: list(out.challenge_words),
+    content_words: list(out.content_words),
     event: {
       title: str(ev.title),
       category: CATS.includes(ev.category) ? ev.category : null,

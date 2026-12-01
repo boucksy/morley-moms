@@ -127,7 +127,7 @@
 
   /* ---------- what kind of thing is it? ---------- */
   function classify(t, fromPhoto) {
-    if (/\bspell(?:ing)?\b|\bword list\b|\bwords? (?:are|is|for)\b|\bthis week'?s words\b|\bchallenge words?\b|\bbonus words?\b/i.test(t)) return 'spelling';
+    if (/\bspell(?:ing)?\b|\bword list\b|\bwords? (?:are|is|for)\b|\bthis week'?s words\b|\bchallenge words?\b|\bbonus words?\b|\bcontent words?\b/i.test(t)) return 'spelling';
     if (fromPhoto) {
       // A photo of a numbered list of single words is almost certainly spelling.
       const numbered = (t.match(/^\s*\d{1,2}\s*[.)\-:]\s*[A-Za-z'-]+\s*$/gm) || []).length;
@@ -148,19 +148,19 @@
   }
 
   /* ---------- spelling ---------- */
-  const NOT_WORDS = new Set('a an and the is are for on of to this that week weeks words word spelling test list our challenge bonus unit lesson s quiz by'.split(' '));
+  const NOT_WORDS = new Set('a an and the is are for on of to this that week weeks words word spelling test list our challenge bonus unit lesson s quiz by content'.split(' '));
 
   function splitWords(seg) {
     return seg
       .replace(/\b\d{1,2}\s*[.)\-:]/g, ' ')            // "1." list numbers
       .split(/[,;\n•|]+|\s+and\s+|\s+/i)
-      .map((w) => w.replace(/^[^A-Za-z']+|[^A-Za-z']+$/g, '').toLowerCase())
-      .filter((w) => w.length > 0 && /^[a-z][a-z'-]*$/.test(w));
+      .map((w) => w.replace(/^[^A-Za-z']+|[^A-Za-z']+$/g, ''))   // keep capitals: Greeks, Venus, Psyche
+      .filter((w) => w.length > 0 && /^[A-Za-z][A-Za-z'-]*$/.test(w));
   }
 
   function findSpelling(raw, now, fromPhoto) {
     const t = normalize(raw);
-    const out = { type: 'spelling', test_date: null, title: '', words: [], challenge_words: [], notes: '' };
+    const out = { type: 'spelling', test_date: null, title: '', words: [], challenge_words: [], content_words: [], notes: '' };
 
     // Test date: prefer a date mentioned near the word "test"/"quiz".
     const testCtx = /\b(?:test|quiz)\b[^\n]{0,45}/i.exec(t);
@@ -180,6 +180,17 @@
     // Only remove the date we used (once), so words like "tomorrow" or "Monday" can still be spelling words.
     const used = (dateFromCtx.date ? dateFromCtx.texts : anyDate.texts)[0];
     if (used) body = body.replace(used, ' ');
+
+    // "Content words: ..." is its own list (like challenge words); cut it out first, up to the next label.
+    let content = '';
+    const cIdx = body.search(/\bcontent\s+words?\b/i);
+    if (cIdx >= 0) {
+      const after = body.slice(cIdx).replace(/^\s*content\s+words?\s*(?:are|is|:|-)?/i, '');
+      const stop = after.search(/\b(?:challenge|bonus)(?:\s+words?)?\b|\bextra\s+words?\b/i);
+      content = stop >= 0 ? after.slice(0, stop) : after;
+      body = body.slice(0, cIdx) + ' ' + (stop >= 0 ? after.slice(stop) : '');
+    }
+    content = content.split(/\b(?:test|quiz|due|please|practice|study|parents?|signature)\b/i)[0];
 
     const chIdx = body.search(/\b(?:challenge|bonus)(?:\s+words?)?\b|\bextra\s+words?\b/i);
     let main = chIdx >= 0 ? body.slice(0, chIdx) : body;
@@ -204,8 +215,9 @@
 
     const notes = String(raw || '').split(/(?<=[.!?])\s+|\n+/).filter((x) => /\b(?:please|practice|due|study|sign|bring|return)\b/i.test(x));
     out.notes = notes.map((x) => x.trim()).join(' ').slice(0, 300);
-    out.words = [...new Set(splitWords(main).filter((w) => !NOT_WORDS.has(w)))].slice(0, 40);
-    out.challenge_words = [...new Set(splitWords(challenge).filter((w) => !NOT_WORDS.has(w)))].slice(0, 15);
+    out.words = [...new Set(splitWords(main).filter((w) => !NOT_WORDS.has(w.toLowerCase())))].slice(0, 40);
+    out.content_words = [...new Set(splitWords(content).filter((w) => !NOT_WORDS.has(w.toLowerCase())))].slice(0, 15);
+    out.challenge_words = [...new Set(splitWords(challenge).filter((w) => !NOT_WORDS.has(w.toLowerCase())))].slice(0, 15);
     return out;
   }
 

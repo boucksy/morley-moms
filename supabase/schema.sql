@@ -656,3 +656,6 @@ alter table public.plans add column if not exists cost text check (char_length(c
 -- An event can be linked to the plan it came from. Deleting the plan removes the event too.
 alter table public.events add column if not exists plan_id uuid references public.plans(id) on delete cascade;
 create index if not exists events_plan_id_idx on public.events (plan_id);
+
+-- v: content words (their own list, like challenge words)
+alter table public.spelling_lists add column if not exists content_words text[] not null default '{}';
